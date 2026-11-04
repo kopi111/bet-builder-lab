@@ -14,7 +14,7 @@ const LEAGUE_BY_ESPN_ID = new Map(LEAGUES.flatMap((league) => [league.espnId, ..
 export async function loadEspnFixtures(loadLeagueHistory) {
   const key = `${SOURCE} fixtures (next ${DAYS_AHEAD} days)`;
   try {
-    const events = (await Promise.all(upcomingDays().map(fetchDay))).flat();
+    const events = await fetchUpcomingEvents();
     const upcoming = events.filter((event) => event.league && event.state === 'pre');
     const matcher = await matcherFor(new Set(upcoming.map((event) => event.league)), loadLeagueHistory);
     const fixtures = upcoming.map((event) => toFixture(event, matcher)).filter(Boolean);
@@ -24,6 +24,11 @@ export async function loadEspnFixtures(loadLeagueHistory) {
     recordSourceFailure(key, { fetchedAt: new Date(), error: error.message });
     return [];
   }
+}
+
+// Every match on ESPN's scoreboard over the next week, across all leagues. Also used by the Corners & SOT page.
+export async function fetchUpcomingEvents() {
+  return (await Promise.all(upcomingDays().map(fetchDay))).flat();
 }
 
 function upcomingDays() {
@@ -39,8 +44,10 @@ async function fetchDay(day) {
 function readEvent(event) {
   const competition = event.competitions?.[0] || {};
   const side = (homeAway) => competition.competitors?.find((team) => team.homeAway === homeAway)?.team?.displayName || '';
+  const espnLeagueId = event.uid?.match(/~l:(\d+)/)?.[1];
   return {
-    league: LEAGUE_BY_ESPN_ID.get(event.uid?.match(/~l:(\d+)/)?.[1]),
+    espnLeagueId,
+    league: LEAGUE_BY_ESPN_ID.get(espnLeagueId),
     kickoff: new Date(event.date),
     state: competition.status?.type?.state || event.status?.type?.state,
     home: side('home'),

@@ -1,5 +1,6 @@
 import { h, replaceContent, badge } from '../util/dom.js';
-import { decimalOdds, kickoffText, percent, signedPercent } from '../util/format.js';
+import { decimalOdds, kickoffText, money, percent, signedPercent } from '../util/format.js';
+import { bettingReturn } from '../model/value.js';
 import { MARKET_CATALOGUE, eligiblePlayers } from '../model/marketCatalogue.js';
 import { createLeg } from '../model/legs.js';
 import { assessConfidence } from '../model/confidence.js';
@@ -59,7 +60,7 @@ async function renderPicker(view) {
 }
 
 function profilesSection(analysis) {
-  return section('Automated profiles', 'Analytical categories, not safety ratings. Each leg is chosen by evidence; legs are never added just to raise the price.',
+  return section('Automated profiles', 'Analytical categories, not safety ratings. Each leg is chosen by evidence. When a profile is under odds of 2.0, up to three extra legs are added, High-confidence legs at 65%+ first, then Medium at 65%+, never Low, and never one that pulls against the others.',
     h('div', { class: 'profile-grid' }, analysis.profiles.map((profile) => profileCard(profile, analysis))));
 }
 
@@ -67,12 +68,11 @@ function profileCard(profile, analysis) {
   if (profile.empty) return h('article', { class: 'profile-card' }, h('h3', {}, profile.title), h('p', { class: 'muted' }, profile.intent), h('p', { class: 'callout callout-warn' }, profile.reason));
   const { pricing } = profile;
   const oddsInput = h('input', { type: 'number', min: '1.01', step: '0.01', inputmode: 'decimal', placeholder: 'Bet365 price', 'aria-label': `${profile.title} combined Bet365 odds` });
-  const valueLine = h('p', { class: 'small', 'aria-live': 'polite' }, 'Enter the Bet365 combined price to compare.');
-  oddsInput.addEventListener('input', () => {
-    const odds = Number(oddsInput.value);
-    if (!(odds > 1)) return void (valueLine.textContent = 'Enter the Bet365 combined price to compare.');
-    valueLine.textContent = `Implied ${percent(1 / odds)} vs model ${percent(pricing.joint.value)} · estimated EV ${signedPercent(pricing.joint.value * odds - 1)}`;
-  });
+  const stakeInput = h('input', { type: 'number', min: '0', step: '1', inputmode: 'decimal', value: '10', 'aria-label': `${profile.title} stake` });
+  const boostInput = h('input', { type: 'number', min: '0', step: '5', inputmode: 'decimal', placeholder: '0', 'aria-label': `${profile.title} profit boost percent` });
+  const valueLine = h('div', { class: 'small', 'aria-live': 'polite' }, 'Enter the Bet365 combined price to see your return.');
+  const refresh = () => replaceContent(valueLine, profileReturn(pricing, Number(oddsInput.value), Number(stakeInput.value), Number(boostInput.value)));
+  [oddsInput, stakeInput, boostInput].forEach((input) => input.addEventListener('input', refresh));
   return h('article', { class: 'profile-card' },
     h('h3', {}, profile.title),
     h('p', { class: 'muted small' }, profile.intent),
@@ -83,11 +83,30 @@ function profileCard(profile, analysis) {
       ['If independent', percent(pricing.independentProduct, 1)],
       ['Model fair odds', decimalOdds(1 / pricing.joint.value)]
     ]),
-    h('label', { class: 'small' }, 'Bet365 combined odds', oddsInput), valueLine,
+    h('div', { class: 'profile-stake' },
+      h('label', { class: 'small' }, 'Bet365 combined odds', oddsInput),
+      h('label', { class: 'small' }, 'Stake ($)', stakeInput),
+      h('label', { class: 'small' }, 'Boost (%)', boostInput)),
+    valueLine,
     h('details', {}, h('summary', {}, 'Evidence for each selection'), list(profile.evidence)),
     h('details', {}, h('summary', {}, 'Main risks'), list(profile.risks)),
     h('details', {}, h('summary', {}, 'Missing information'), list(profile.missing)),
     button('Load into slip', () => replaceSlip(profile.specs), 'primary'));
+}
+
+// A profit boost raises the winnings only: boosted odds = 1 + (odds - 1) × (1 + boost).
+function profileReturn(pricing, odds, stake, boostPercent) {
+  if (!(odds > 1)) return 'Enter the Bet365 combined price to see your return.';
+  const boost = boostPercent > 0 ? boostPercent / 100 : 0;
+  const boostedOdds = 1 + (odds - 1) * (1 + boost);
+  const payout = bettingReturn(stake > 0 ? stake : 0, boostedOdds);
+  const ev = pricing.joint.value * boostedOdds - 1;
+  return [
+    h('p', { class: 'profile-payout' }, 'If it wins: ', h('strong', { class: 'mono' }, `$${money(payout.returns)}`), ' back (', h('span', { class: 'mono positive' }, `+$${money(payout.profit)}`), ' profit)'),
+    boost ? h('p', {}, `With the ${boostPercent}% boost the odds become `, h('strong', { class: 'mono' }, decimalOdds(boostedOdds))) : '',
+    h('p', { class: ev > 0 ? 'positive' : 'negative' }, ev > 0 ? `Good price: model says worth ${signedPercent(ev)} per bet` : `Poor price: model says ${signedPercent(ev)} per bet`),
+    h('p', { class: 'muted' }, `Bookie implied ${percent(1 / boostedOdds)} vs model ${percent(pricing.joint.value)}`)
+  ];
 }
 
 function catalogueSection(analysis) {

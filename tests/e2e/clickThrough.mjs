@@ -14,6 +14,9 @@ page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
 
 step('fixtures dashboard');
 await page.goto(BASE);
+// The page opens on today, which can have no covered games, so look at the whole week to keep this test independent of the calendar.
+await page.locator('.filter-controls select').first().waitFor({ timeout: 90000 });
+await page.locator('.filter-controls select').first().selectOption({ label: 'All days this week' });
 await page.waitForSelector('.fixture-card', { timeout: 30000 });
 await page.screenshot({ path: `${SHOTS}/01-fixtures.png`, fullPage: false });
 
@@ -102,13 +105,21 @@ const message = await page.locator('.form-message').textContent();
 if (!message.includes('half-life')) problems.push(`settings error did not name the field: "${message}"`);
 await page.getByRole('button', { name: 'Restore defaults' }).click();
 
+step('corners and shots on target');
+await page.goto(`${BASE}/#/corners`);
+await page.getByRole('heading', { name: 'Best matches for this bet' }).waitFor({ timeout: 90000 });
+await page.getByRole('button', { name: 'Each team 2+ SOT in each half' }).click();
+await page.getByRole('combobox', { name: 'League' }).selectOption('all');
+await page.getByRole('button', { name: 'This week' }).click();
+await page.getByRole('heading', { name: 'High win rate legs' }).waitFor();
+
 step('sources');
 await page.goto(`${BASE}/#/sources`);
 await page.getByRole('heading', { name: 'Data-source status' }).waitFor();
 
 step('mobile 400px, every page');
 await page.setViewportSize({ width: 400, height: 860 });
-for (const route of ['fixtures', 'three', 'match', 'builder', 'saved', 'backtest', 'settings', 'sources']) {
+for (const route of ['fixtures', 'three', 'acca', 'corners', 'match', 'builder', 'saved', 'backtest', 'settings', 'sources']) {
   await page.goto(`${BASE}/#/${route}`);
   await page.waitForTimeout(route === 'match' || route === 'builder' ? 3000 : 1200);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -116,8 +127,8 @@ for (const route of ['fixtures', 'three', 'match', 'builder', 'saved', 'backtest
   await page.screenshot({ path: `${SHOTS}/m-${route}.png`, fullPage: false });
 }
 await page.getByRole('button', { name: 'Open navigation' }).click();
-await page.getByRole('link', { name: 'Backtest' }).click();
-await page.getByRole('button', { name: 'Run walk-forward backtest' }).waitFor();
+await page.getByRole('link', { name: 'Accumulator' }).click();
+await page.getByRole('heading', { name: 'Your accumulator' }).waitFor({ timeout: 90000 });
 
 await browser.close();
 if (problems.length) {

@@ -292,3 +292,22 @@ progress { width: 100%; height: 10px; accent-color: var(--accent); }
 .written-ticket header { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; align-items: baseline; margin-bottom: 8px; }
 .ticket-summary { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.9rem; }
 .ticket-summary strong { color: var(--accent); }
+
+.profile-stake { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.profile-stake input { width: 100%; }
+.profile-payout { font-size: 1rem; margin: 6px 0 2px; }
+
+.acca-stake { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin: 14px 0; font-size: 1rem; }
+.acca-stake input { width: 110px; margin-left: 6px; }
+.acca-payout { font-size: 1.35rem; }
+.acca-price { width: 84px; }
+.scope-switch { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+
+/* Corners & SOT page */
+.corner-card { border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.corner-card.is-best { border-left: 4px solid var(--accent); }
+.corner-card header { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; align-items: baseline; }
+.corner-numbers { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: baseline; }
+.corner-chance { font: 600 1.3rem var(--mono); }
+.corner-legs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.corner-legs li { display: flex; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; font-size: 0.88rem; border-top: 1px solid var(--border); padding-top: 6px; }

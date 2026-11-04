@@ -28,6 +28,31 @@ export const LEAGUES = [
 
 export const ENGLISH_CUPS = LEAGUES.find((league) => league.code === 'ECUP');
 
+// Leagues on the "Corners & SOT" page. ESPN is its only source, so they are kept apart from the football-data leagues above.
+// Only leagues whose ESPN commentary was sampled and adds up to the official totals are listed. Commentary before about July 2026 is
+// incomplete everywhere, so European seasons start there; Brazil keeps its earlier matches because their full-match SOT still counts.
+const EUROPE_SEASON_START = '2026-07-15';
+const CALENDAR_YEAR_SEASON_START = '2026-01-15';
+export const CORNER_SHOT_LEAGUES = Object.freeze([
+  { code: 'E0', name: 'Premier League', country: 'England', espnId: 700, espnSlug: 'eng.1', seasonStart: EUROPE_SEASON_START },
+  { code: 'E1', name: 'Championship', country: 'England', espnId: 3914, espnSlug: 'eng.2', seasonStart: EUROPE_SEASON_START },
+  { code: 'SP1', name: 'La Liga', country: 'Spain', espnId: 740, espnSlug: 'esp.1', seasonStart: EUROPE_SEASON_START },
+  { code: 'I1', name: 'Serie A', country: 'Italy', espnId: 730, espnSlug: 'ita.1', seasonStart: EUROPE_SEASON_START },
+  { code: 'D1', name: 'Bundesliga', country: 'Germany', espnId: 720, espnSlug: 'ger.1', seasonStart: EUROPE_SEASON_START },
+  { code: 'F1', name: 'Ligue 1', country: 'France', espnId: 710, espnSlug: 'fra.1', seasonStart: EUROPE_SEASON_START },
+  { code: 'N1', name: 'Eredivisie', country: 'Netherlands', espnId: 725, espnSlug: 'ned.1', seasonStart: EUROPE_SEASON_START },
+  { code: 'P1', name: 'Primeira Liga', country: 'Portugal', espnId: 715, espnSlug: 'por.1', seasonStart: EUROPE_SEASON_START },
+  { code: 'BRA', name: 'Série A', country: 'Brazil', espnId: 630, espnSlug: 'bra.1', seasonStart: CALENDAR_YEAR_SEASON_START },
+  { code: 'ARG', name: 'Liga Profesional', country: 'Argentina', espnId: 745, espnSlug: 'arg.1', seasonStart: CALENDAR_YEAR_SEASON_START },
+  { code: 'COL', name: 'Primera A', country: 'Colombia', espnId: 650, espnSlug: 'col.1', seasonStart: CALENDAR_YEAR_SEASON_START },
+  { code: 'CHI', name: 'Primera División', country: 'Chile', espnId: 640, espnSlug: 'chi.1', seasonStart: CALENDAR_YEAR_SEASON_START },
+  { code: 'MEX', name: 'Liga MX', country: 'Mexico', espnId: 760, espnSlug: 'mex.1', seasonStart: EUROPE_SEASON_START },
+  { code: 'MLS', name: 'MLS', country: 'USA', espnId: 770, espnSlug: 'usa.1', seasonStart: CALENDAR_YEAR_SEASON_START },
+  { code: 'AUS', name: 'A-League Men', country: 'Australia', espnId: 3906, espnSlug: 'aus.1', seasonStart: EUROPE_SEASON_START }
+]);
+// Sampled and rejected: ESPN publishes no corner-by-corner commentary for these, so a half split cannot be worked out.
+export const CORNER_SHOT_UNAVAILABLE = Object.freeze(['League One', 'League Two', 'La Liga 2', 'Serie B (Italy)', '2. Bundesliga', 'Ligue 2', 'Belgian Pro League', 'Turkish Süper Lig', 'Greek Super League', 'all Scottish leagues']);
+
 export const CHAMPIONS_LEAGUE = Object.freeze({
   code: 'CL',
   pastSeasonFiles: ['2024-25'],

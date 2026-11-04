@@ -10,8 +10,8 @@ import { loadSettings } from '../store/appState.js';
 import { localDateKey } from '../util/time.js';
 import { emptyState, errorPanel, kpi, loadingPanel, probabilityBar, section } from './components.js';
 
-const STUDY_URL = 'data/three-markets-study.json';
-const STAKING_URL = 'data/staking-study.json';
+export const STUDY_URL = 'data/three-markets-study.json';
+export const STAKING_URL = 'data/staking-study.json';
 const STAKE = 20;
 const TICKET_SIZE = 3;
 const LEAGUE_ORDER = { good: 0, neutral: 1, unknown: 1, avoid: 2 };
@@ -38,7 +38,7 @@ export async function renderThreeMarkets(view, parameter, isCurrent) {
 }
 
 // Study files are fetched once per session; a failed fetch is forgotten so a reload can retry.
-function loadStudyFile(url, howToBuild) {
+export function loadStudyFile(url, howToBuild) {
   if (!studyFiles.has(url)) {
     const pending = fetch(url).then((response) => {
       if (!response.ok) throw new Error(`${url} not found. Run: ${howToBuild} (with npm start running).`);
@@ -51,7 +51,7 @@ function loadStudyFile(url, howToBuild) {
 }
 
 // One model fit per league (as of now), then the three picks for every upcoming fixture in it.
-async function weekPicks() {
+export async function weekPicks() {
   const feed = await loadFixtures();
   const upcoming = feed.fixtures.filter((fixture) => fixture.kickoff > new Date());
   const leagues = [...new Set(upcoming.map((fixture) => fixture.league))];
@@ -132,7 +132,7 @@ function pickCell(pick, history) {
 }
 
 // League tag from the five-season staking study: how strong picks have paid in this league.
-function leagueBadge(staking, leagueCode) {
+export function leagueBadge(staking, leagueCode) {
   const { rating, entry } = leagueRating(staking, leagueCode);
   if (!entry) return '';
   const record = `strong picks ${signedPercent(entry.bet365.roi)} at Bet365, ${signedPercent(entry.best.roi)} at best price over ${entry.best.bets} bets`;
@@ -155,7 +155,7 @@ function bestBetLegs(rows, study, staking) {
   }).sort((a, b) => LEAGUE_ORDER[a.rating] - LEAGUE_ORDER[b.rating] || b.pick.probability - a.pick.probability);
 }
 
-function bestPrice(pick) {
+export function bestPrice(pick) {
   return Math.max(...[pick.odds, pick.bestOdds].filter(Number.isFinite), 0) || 0;
 }
 

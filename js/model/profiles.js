@@ -2,15 +2,18 @@ import { buildMarketTables, priceLeg } from './markets.js';
 import { priceCombination } from './combination.js';
 
 const BUILDER_TABLES = new Set(['result', 'goals', 'team-goals', 'halves', 'corners', 'cards', 'shots']);
+const TARGET_FAIR_ODDS = 2.0;
+const EXTRA_LEGS = { most: 3, minimumLift: 0.97, maximumKept: 0.96, redundantAbove: 0.99 };
+const EXTRA_LEG_TIERS = [{ level: 'High', minimumProbability: 0.65 }, { level: 'Medium', minimumProbability: 0.65 }];
 
 const PROFILE_RULES = {
   conservative: {
     title: 'A · Conservative', legs: 2, minimum: 0.7, maximum: 0.93,
-    intent: 'Two lower-variance selections with the strongest support, from different market families.'
+    intent: 'Two lower-variance selections with the strongest support, from different market families, plus up to three well-supported legs to reach odds of 2.0.'
   },
   balanced: {
     title: 'B · Balanced', legs: 3, minimum: 0.55, maximum: 0.9,
-    intent: 'One match scenario plus selections that the model says move with it rather than against it.'
+    intent: 'One match scenario plus selections that the model says move with it rather than against it, topped up with well-supported legs to reach odds of 2.0.'
   },
   higherVariance: {
     title: 'C · Higher variance', legs: 4, minimum: 0.35, maximum: 0.85,
@@ -20,10 +23,11 @@ const PROFILE_RULES = {
 
 export function buildProfiles(model) {
   const candidates = candidatePool(model);
+  const raise = (picks) => raiseToTargetOdds(model, picks, candidates);
   return [
-    finishProfile(model, 'conservative', pickConservative(candidates)),
-    finishProfile(model, 'balanced', pickBalanced(model, candidates)),
-    finishProfile(model, 'higherVariance', pickHigherVariance(model, candidates))
+    finishProfile(model, 'conservative', raise(pickConservative(candidates))),
+    finishProfile(model, 'balanced', raise(pickBalanced(model, candidates))),
+    finishProfile(model, 'higherVariance', raise(pickHigherVariance(model, candidates)))
   ];
 }
 
@@ -69,6 +73,40 @@ function pickHigherVariance(model, candidates) {
   const legs = [specific, ...distinctFamilies(supporting, PROFILE_RULES.higherVariance.legs - 2)];
   const scorer = topScorerLeg(model, specific);
   return scorer ? [...legs, scorer] : distinctFamilies([...legs, ...supporting], PROFILE_RULES.higherVariance.legs);
+}
+
+function raiseToTargetOdds(model, picks, candidates) {
+  if (picks.length < 2) return picks;
+  const tiers = EXTRA_LEG_TIERS.map((tier) => candidates.filter((c) => c.confidence.level === tier.level && c.probability >= tier.minimumProbability));
+  const chosen = [...picks];
+  let joint = jointProbability(model, chosen);
+  for (let added = 0; added < EXTRA_LEGS.most && 1 / joint < TARGET_FAIR_ODDS; added += 1) {
+    const next = tiers.map((tier) => bestExtraLeg(model, chosen, joint, tier)).find(Boolean);
+    if (!next) break;
+    chosen.push(next.candidate);
+    joint = next.joint;
+  }
+  return withoutCoveredLegs(model, chosen, joint);
+}
+
+function withoutCoveredLegs(model, picks, joint) {
+  return picks.filter((pick, index) => {
+    const others = picks.filter((other, otherIndex) => otherIndex !== index);
+    return others.length < 2 || joint / jointProbability(model, others) < EXTRA_LEGS.redundantAbove;
+  });
+}
+
+function bestExtraLeg(model, chosen, joint, sure) {
+  return sure
+    .filter((c) => !chosen.some((pick) => pick.spec.type === c.spec.type || pick.label === c.label))
+    .map((candidate) => ({ candidate, joint: jointProbability(model, [...chosen, candidate]) }))
+    .filter((option) => option.joint / (joint * option.candidate.probability) >= EXTRA_LEGS.minimumLift)
+    .filter((option) => option.joint / joint <= EXTRA_LEGS.maximumKept)
+    .sort((a, b) => b.joint - a.joint)[0];
+}
+
+function jointProbability(model, picks) {
+  return model.probability(picks.map((pick) => pick.leg)).value;
 }
 
 function topScorerLeg(model, scenario) {
