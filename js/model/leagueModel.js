@@ -127,7 +127,7 @@ export class LeagueModel {
 
 function decayWeight(match, asOf, halfLifeDays) {
   const ageDays = (asOf - match.kickoff) / DAY_MS;
-  return Math.pow(0.5, ageDays / halfLifeDays);
+  return (match.weight ?? 1) * Math.pow(0.5, ageDays / halfLifeDays);
 }
 
 function blendWithShots(observation, conversion, blend) {

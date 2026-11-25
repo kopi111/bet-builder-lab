@@ -22,7 +22,7 @@ export class TeamNameMatcher {
   match(fullName, countryCode) {
     const league = this.countryLeagues[countryCode];
     const teams = this.teamsByLeague.get(league) || [];
-    const name = knownClub(fullName, teams) || fuzzyMatch(fullName, teams);
+    const name = (teams.includes(fullName) && fullName) || knownClub(fullName, teams) || fuzzyMatch(fullName, teams);
     return name ? { name, league } : { name: fullName, league: null };
   }
 }

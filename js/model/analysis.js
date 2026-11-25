@@ -1,4 +1,4 @@
-import { leagueByCode } from '../config.js';
+import { leagueByCode, settingsForLeague } from '../config.js';
 import { LeagueModel } from './leagueModel.js';
 import { MatchModel } from './matchModel.js';
 import { buildMarketTables } from './markets.js';
@@ -9,7 +9,7 @@ const LARGE_DISAGREEMENT = 0.1;
 const MINIMUM_SIGNAL_CONFIDENCE = new Set(['High', 'Medium']);
 
 export function analyseMatch(history, fixture, playerContext, settings, backtestSummary) {
-  const league = LeagueModel.fit(history.matches, fixture.kickoff, settings);
+  const league = LeagueModel.fit(history.matches, fixture.kickoff, settingsForLeague(fixture.league, settings));
   const model = new MatchModel(league, fixture, playerContext);
   model.backtestSkill = backtestSummary?.skill || {};
   const tables = buildMarketTables(model);

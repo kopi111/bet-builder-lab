@@ -1,6 +1,7 @@
 // Upcoming league fixtures from ESPN's free scoreboard, used when football-data.co.uk has not yet published the week.
 // ESPN carries no bookmaker prices, so these fixtures have model numbers only.
-import { LEAGUES } from '../config.js';
+import { LEAGUES, NATIONS_LEAGUE } from '../config.js';
+import { internationalName } from './nationsLeague.js';
 import { fetchJson } from './httpClient.js';
 import { matchId, ODDS_FIELDS, STAT_FIELDS } from './matchRecord.js';
 import { recordSourceFailure, recordSourceSuccess } from './sourceStatus.js';
@@ -50,9 +51,14 @@ function readEvent(event) {
     league: LEAGUE_BY_ESPN_ID.get(espnLeagueId),
     kickoff: new Date(event.date),
     state: competition.status?.type?.state || event.status?.type?.state,
-    home: side('home'),
-    away: side('away')
+    home: teamName(side('home'), espnLeagueId),
+    away: teamName(side('away'), espnLeagueId)
   };
+}
+
+// Country names are put into the international results file's spelling; club names are left for the fuzzy matcher.
+function teamName(espnName, espnLeagueId) {
+  return LEAGUE_BY_ESPN_ID.get(espnLeagueId) === NATIONS_LEAGUE.code ? internationalName(espnName) : espnName;
 }
 
 async function matcherFor(leagueCodes, loadLeagueHistory) {

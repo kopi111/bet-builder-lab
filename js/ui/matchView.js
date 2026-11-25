@@ -1,6 +1,6 @@
 import { h, replaceContent, table, badge } from '../util/dom.js';
 import { decimalOdds, kickoffText, number, percent, signedPercent, stampText } from '../util/format.js';
-import { leagueByCode } from '../config.js';
+import { leagueByCode, NATIONS_LEAGUE } from '../config.js';
 import { analyse, forgetAnalyses } from './matchService.js';
 import { isMatchSaved, toggleSavedMatch } from '../store/appState.js';
 import { button, buttonLink, confidenceBadge, definition, emptyState, list, loadingPanel, methodBadge, probabilityBar, section } from './components.js';
@@ -42,9 +42,11 @@ function reportHeader(analysis) {
 }
 
 const LEAGUE_SCOPE = { matches: 'league matches', caveat: 'Cup and European matches are not in the data, so congestion may be understated.' };
+const INTERNATIONAL_SCOPE = { matches: 'internationals (all competitions and friendlies since 2016)', caveat: 'Club matches are not in the data, so players\' club workload is not known.' };
 const POOLED_SCOPE = { matches: 'league matches (plus European results for the Champions League)', caveat: 'Cup matches are not in the data, so congestion may be understated.' };
 
 function matchScope(fixture) {
+  if (fixture.league === NATIONS_LEAGUE.code) return INTERNATIONAL_SCOPE;
   return leagueByCode(fixture.league).pooled ? POOLED_SCOPE : LEAGUE_SCOPE;
 }
 

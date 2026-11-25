@@ -23,10 +23,13 @@ export const LEAGUES = [
   { code: 'CL', name: 'Champions League', country: 'Europe', apiFootballId: 2, pooled: true,
     poolNote: 'Champions League ratings pool the covered top divisions with European results. How strong each league is comes only from the European matches in the data, so cross-league estimates are rough.' },
   { code: 'ECUP', name: 'Carabao Cup & FA Cup', country: 'England', pooled: true, members: ['E0', 'E1', 'E2', 'E3'], espnIds: [3920, 3918],
-    poolNote: 'Cup ratings pool the four English divisions. The gap between divisions is learned only from clubs that moved up or down between seasons, so estimates across divisions are rough, and cup rotation (weakened line-ups) is not known to the model.' }
+    poolNote: 'Cup ratings pool the four English divisions. The gap between divisions is learned only from clubs that moved up or down between seasons, so estimates across divisions are rough, and cup rotation (weakened line-ups) is not known to the model.' },
+  { code: 'UNL', name: 'Nations League', country: 'Europe', pooled: true, espnId: 2395, modelSettings: { halfLifeDays: 540 },
+    poolNote: 'Nations League ratings pool every senior international since 2016 (about 10,500 matches, all countries), with goals only: the free data has no shots, corners, cards or bookmaker prices. Countries play about ten times a year and squads change between camps, so these ratings move slowly and miss call-ups and injuries.' }
 ];
 
 export const ENGLISH_CUPS = LEAGUES.find((league) => league.code === 'ECUP');
+export const NATIONS_LEAGUE = LEAGUES.find((league) => league.code === 'UNL');
 
 // Leagues on the "Corners & SOT" page. ESPN is its only source, so they are kept apart from the football-data leagues above.
 // Only leagues whose ESPN commentary was sampled and adds up to the official totals are listed. Commentary before about July 2026 is
@@ -86,6 +89,12 @@ export function leagueByCode(code) {
   const league = LEAGUES.find((candidate) => candidate.code === code);
   if (!league) throw new Error(`Unknown league code ${code}`);
   return league;
+}
+
+// This function gives the model settings for one league: the user's settings with any league-specific values on top.
+// Countries play about ten times a year, so the Nations League keeps older matches longer (540 days won the replay in tools/check-nations-league.mjs).
+export function settingsForLeague(code, settings) {
+  return { ...settings, ...(leagueByCode(code).modelSettings || {}) };
 }
 
 export function seasonCodes(today = new Date(), count = SEASONS_TO_LOAD) {

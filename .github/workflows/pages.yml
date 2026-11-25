@@ -28,6 +28,9 @@ jobs:
       # Adds matches finished since the last commit to the Corners & SOT files. A feed outage must not stop the publish.
       - run: node tools/corner-shot-data.mjs
         continue-on-error: true
+      # Adds country results played since the free results file was last updated (Nations League page).
+      - run: node tools/international-data.mjs
+        continue-on-error: true
       - run: node tools/build-static.mjs
       - uses: actions/upload-pages-artifact@v3
         with:

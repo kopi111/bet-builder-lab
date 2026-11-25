@@ -2,7 +2,7 @@
 // each tagged with how the same kind of pick did in the walk-forward study. The full evidence sits behind a toggle.
 import { h, replaceContent, table, badge } from '../util/dom.js';
 import { decimalOdds, kickoffText, percent, signedPercent, stampText } from '../util/format.js';
-import { leagueByCode } from '../config.js';
+import { leagueByCode, settingsForLeague } from '../config.js';
 import { loadFixtures, loadLeagueHistory } from '../data/feeds.js';
 import { LeagueModel } from '../model/leagueModel.js';
 import { STRONG_HIT_RATE, THREE_MARKETS, isStrong, leagueRating, similarPicks, threeMarketPicks } from '../model/threeMarkets.js';
@@ -59,7 +59,7 @@ export async function weekPicks() {
   const perLeague = await Promise.all(leagues.map(async (code) => {
     try {
       const history = await loadLeagueHistory(code);
-      const model = LeagueModel.fit(history.matches, new Date(), settings);
+      const model = LeagueModel.fit(history.matches, new Date(), settingsForLeague(code, settings));
       return upcoming.filter((f) => f.league === code).map((fixture) => threeMarketPicks(model, fixture));
     } catch (error) {
       return upcoming.filter((f) => f.league === code).map((fixture) => ({ fixture, failed: error.message }));
