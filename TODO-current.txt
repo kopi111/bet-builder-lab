@@ -16,3 +16,10 @@ ML model trained on the data (2026-10-19)
 [ ] Predict this week's fixtures -> ml/output/predictions.json
 [ ] Show ML column + model report on dashboard
 [ ] Trading: same for strategy-desk (10y hourly XAU + USD pairs)
+
+2026-11-27 — Daily picks to Telegram (automatic)
+[x] tools/telegram-picks.mjs — open #/three headless, read today's tickets + Spanish picks, send to the Strategy Desk Telegram bot
+[x] starts server.js itself if :5350 is not up, stops it after
+[x] --dry-run prints the message instead of sending
+[x] cron 6:30 AM daily, log to logs/telegram-picks.log
+[x] update memory

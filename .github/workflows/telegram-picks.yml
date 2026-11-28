@@ -1,0 +1,27 @@
+# Sends the day's picks to the Strategy Desk Telegram bot every morning at 6:30 AM Jamaica time (11:30 UTC).
+name: Telegram picks
+
+on:
+  schedule:
+    - cron: '30 11 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    env:
+      TZ: America/Jamaica
+      PLAYWRIGHT_PATH: ${{ github.workspace }}/node_modules/playwright
+      STRATEGY_DESK_TELEGRAM_BOT_TOKEN: ${{ secrets.STRATEGY_DESK_TELEGRAM_BOT_TOKEN }}
+      STRATEGY_DESK_TELEGRAM_CHAT_ID: ${{ secrets.STRATEGY_DESK_TELEGRAM_CHAT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      # Playwright is only needed here, so it is installed without adding it to package.json.
+      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - run: node tools/telegram-picks.mjs
